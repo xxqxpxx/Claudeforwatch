@@ -11,3 +11,11 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+
+# Release builds drop verbose/debug/info logging entirely; warnings and errors stay (they never
+# carry secrets: see ApiTransport diagnostics).
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

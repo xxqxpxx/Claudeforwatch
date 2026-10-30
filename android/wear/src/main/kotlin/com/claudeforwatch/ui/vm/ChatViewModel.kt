@@ -79,10 +79,13 @@ class ChatViewModel(private val g: AppGraph, context: Context, threadId: String?
             _ui.update { it.copy(thread = thread, streamingText = "", error = null) }
             StreamingOngoingActivity.show(appContext)
             var reduction = MessagesReduction()
+            val throttle = UiThrottle()
             try {
                 chatStream(thread, text.trim(), settings).collect { event ->
                     reduction = reduction.apply(event)
-                    _ui.update { it.copy(streamingText = reduction.text) }
+                    // Redraw at most ~8 times a second while tokens stream (battery); the final
+                    // text is published below once the stream ends.
+                    if (throttle.ready()) _ui.update { it.copy(streamingText = reduction.text) }
                 }
                 val replyText = when {
                     reduction.isRefusal && reduction.text.isBlank() -> MessagesReduction.REFUSAL_NOTICE

@@ -31,12 +31,24 @@ class KeystoreCipher(private val alias: String = ALIAS) {
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (ks.getEntry(alias, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
+        // Prefer a hardware security module (StrongBox) where the watch has one; fall back to
+        // the TEE-backed Keystore otherwise. Applies to newly created keys only.
+        return try {
+            generate(strongBox = true)
+        } catch (e: android.security.keystore.StrongBoxUnavailableException) {
+            generate(strongBox = false)
+        }
+    }
+
+    private fun generate(strongBox: Boolean): SecretKey {
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+                .apply { if (strongBox) setIsStrongBoxBacked(true) }
                 .build(),
         )
         return generator.generateKey()

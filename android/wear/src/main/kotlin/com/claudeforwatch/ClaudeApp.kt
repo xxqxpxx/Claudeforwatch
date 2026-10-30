@@ -12,7 +12,6 @@ import com.claudeforwatch.core.auth.AuthMode
 import com.claudeforwatch.core.auth.AuthProvider
 import com.claudeforwatch.core.auth.AuthState
 import com.claudeforwatch.core.auth.OAuthClient
-import com.claudeforwatch.data.DataStoreThreadStore
 import com.claudeforwatch.data.PendingAuthStore
 import com.claudeforwatch.data.RoutineSecretStore
 import com.claudeforwatch.data.SettingsRepository
@@ -45,7 +44,7 @@ class AppGraph(context: Context) {
     /** EXPERIMENTAL claude.ai chat reader (personal builds, PROTOCOL §7). */
     val webChats = com.claudeforwatch.core.api.WebChatsClient(http, auth)
     val routines = RoutinesClient(http, userAgent = userAgent)
-    val threads = DataStoreThreadStore(context)
+    val threads = com.claudeforwatch.data.EncryptedThreadStore(context)
     val settings = SettingsRepository(context)
     val snapshot = WidgetSnapshotStore(context)
     val routineSecret = RoutineSecretStore(context)

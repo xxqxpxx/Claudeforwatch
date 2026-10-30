@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -101,6 +102,7 @@ fun AskScreen(onOpenChat: (String) -> Unit) {
         return
     }
 
+    val reduceMotion = com.claudeforwatch.ui.rememberReduceMotion()
     val question = thread?.messages?.lastOrNull { it.role == ChatRole.User }?.text
     val answer = ui.streamingText ?: thread?.messages?.lastOrNull()?.takeIf { it.role == ChatRole.Assistant }?.text
     ListScreen(
@@ -112,9 +114,14 @@ fun AskScreen(onOpenChat: (String) -> Unit) {
     ) { spec ->
         question?.let { q -> item { ChatBubble(q, fromUser = true) } }
         when {
-            ui.isStreaming && answer.isNullOrEmpty() -> item { CenteredBox { CircularProgressIndicator() } }
-            answer != null -> item { ChatBubble(answer, fromUser = false) }
-            // Finished without an answer (an error is shown below): no spinner.
+            ui.isStreaming && answer.isNullOrEmpty() -> item(key = "typing") {
+                com.claudeforwatch.ui.TypingIndicator(if (reduceMotion) Modifier else Modifier.animateItem())
+            }
+            answer != null -> item(key = "answer") {
+                val grow = if (reduceMotion) Modifier else Modifier.animateItem().animateContentSize()
+                ChatBubble(answer, fromUser = false, modifier = grow)
+            }
+            // Finished without an answer (an error is shown below): nothing spins.
         }
         ui.error?.let { msg -> item { Paragraph(msg, spec, color = MaterialTheme.colorScheme.error) } }
         item { ReadAloudSwitch(ui.readAloud, vm::setReadAloud, spec) }

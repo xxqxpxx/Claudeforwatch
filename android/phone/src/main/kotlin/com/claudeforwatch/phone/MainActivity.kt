@@ -73,6 +73,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // API keys appear on this screen: keep it out of screenshots, screen recordings and the
+        // recent-apps thumbnail.
+        window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
         setContent {
             PhoneTheme {
@@ -106,6 +109,15 @@ private fun clipboardText(context: Context): String? =
     context.getSystemService(ClipboardManager::class.java)?.primaryClip
         ?.takeIf { it.itemCount > 0 }
         ?.getItemAt(0)?.coerceToText(context)?.toString()
+
+/** Clears the clipboard after a secret was pasted from it (API 28+; older phones keep it). */
+private fun clearClipboard(context: Context) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+    runCatching {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) clipboard.clearPrimaryClip()
+        else clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", ""))
+    }
+}
 
 private const val WARNING =
     "Signing in with your Claude account uses the same private sign-in that Claude Code and the " +
@@ -154,7 +166,12 @@ private fun PhoneScreen(vm: PhoneViewModel) {
                 ClaudeAccountCard(ui.signIn, vm, browserMissing)
             }
 
-            ApiKeyCard(ui.apiKeyError, vm, onPaste = { clipboardText(context)?.let { vm.onApiKeyChanged(it.trim()) } })
+            ApiKeyCard(ui.apiKeyError, vm, onPaste = {
+                clipboardText(context)?.let {
+                    vm.onApiKeyChanged(it.trim())
+                    clearClipboard(context) // the key should not linger for other apps to read
+                }
+            })
 
             ui.notice?.let { NoticeCard(it) }
             if (ui.deliveries.isNotEmpty()) DeliveriesCard(ui.deliveries)

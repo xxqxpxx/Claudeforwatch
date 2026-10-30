@@ -25,6 +25,7 @@
     </queries>
 
     <application
+        android:networkSecurityConfig="@xml/network_security_config"
         android:name=".ClaudeApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

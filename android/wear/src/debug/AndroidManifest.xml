@@ -4,9 +4,9 @@
   The distributable storeRelease APK must NOT declare this receiver.
 
   ADB credential provisioning (see ProvisionReceiver.kt, android/README.md, scripts/watch-login.py).
-  exported="true" without a permission so `adb shell am broadcast` can reach it, which also means
-  ANY app on the watch can send it: write-only risk (overwriting the stored credentials), never
-  read access. That is why it exists only in personal and debug builds.
+  exported="true" and guarded by android.permission.DUMP: the adb shell holds it, ordinary apps
+  cannot (it is signature|privileged|development), so other apps on the watch can no longer
+  overwrite the stored credentials. Still only in personal and debug builds.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
@@ -14,7 +14,8 @@
         <receiver
             android:name="com.claudeforwatch.provision.ProvisionReceiver"
             android:exported="true"
-            tools:ignore="ExportedReceiver">
+            android:permission="android.permission.DUMP"
+            tools:ignore="ExportedReceiver,ProtectedPermissions">
             <intent-filter>
                 <action android:name="com.claudeforwatch.PROVISION" />
             </intent-filter>

@@ -3,6 +3,7 @@ package com.claudeforwatch.ui.screens
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.animateContentSize
 import androidx.wear.compose.foundation.lazy.items
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,8 +79,25 @@ fun TranscriptScreen(
     // loading row, the transcript rows, then the streaming bubble (see the list below).
     val contentCount = ui.rows.size + (if (ui.streamingText != null) 1 else 0)
     val lastContentIndex = 1 + (if (ui.loading) 1 else 0) + contentCount - 1
+    val reduceMotion = com.claudeforwatch.ui.rememberReduceMotion()
+    // Follow new content only when the user is already at (or near) the end: never yank them
+    // away from an older message they scrolled back to read.
+    val atEnd by remember {
+        androidx.compose.runtime.derivedStateOf {
+            val info = state.layoutInfo
+            val lastVisible = info.visibleItems.lastOrNull()?.index ?: 0
+            info.totalItemsCount == 0 || lastVisible >= info.totalItemsCount - 3
+        }
+    }
+    var firstScroll by remember { mutableStateOf(true) }
     LaunchedEffect(contentCount, ui.streamingText?.length?.div(80)) {
-        if (contentCount > 0) state.scrollToItem(lastContentIndex)
+        if (contentCount == 0) return@LaunchedEffect
+        when {
+            firstScroll -> { state.scrollToItem(lastContentIndex); firstScroll = false }
+            !atEnd -> Unit
+            reduceMotion -> state.scrollToItem(lastContentIndex)
+            else -> state.animateScrollToItem(lastContentIndex)
+        }
     }
 
     ScreenScaffold(
@@ -105,16 +123,23 @@ fun TranscriptScreen(
                 item(key = "empty") { Paragraph(if (ui.isSession) "No messages yet." else "Tap Reply to start.", spec) }
             }
             items(ui.rows, key = { it.key }) { row ->
+                // New messages fade and slide into place; reordering animates too.
+                val appear = if (reduceMotion) Modifier else Modifier.animateItem()
                 when (row) {
-                    is TranscriptRow.Bubble -> ChatBubble(row.text, row.fromUser, longPress.padding(vertical = 2.dp), pending = row.pending)
-                    is TranscriptRow.Tool -> ToolRow(row.tool, row.summary, longPress)
-                    is TranscriptRow.Notice -> NoticeRow(row.text, row.isError)
+                    is TranscriptRow.Bubble -> ChatBubble(row.text, row.fromUser, appear.then(longPress).padding(vertical = 2.dp), pending = row.pending)
+                    is TranscriptRow.Tool -> ToolRow(row.tool, row.summary, appear.then(longPress))
+                    is TranscriptRow.Notice -> NoticeRow(row.text, row.isError, appear)
                 }
             }
             ui.streamingText?.let { text ->
                 item(key = "streaming") {
-                    if (text.isEmpty()) CenteredBox { CircularProgressIndicator() }
-                    else ChatBubble(text, fromUser = false, modifier = longPress.padding(vertical = 2.dp))
+                    if (text.isEmpty()) {
+                        com.claudeforwatch.ui.TypingIndicator(if (reduceMotion) Modifier else Modifier.animateItem())
+                    } else {
+                        // The bubble grows with the reply instead of jumping line by line.
+                        val grow = if (reduceMotion) Modifier else Modifier.animateContentSize()
+                        ChatBubble(text, fromUser = false, modifier = grow.then(longPress).padding(vertical = 2.dp))
+                    }
                 }
             }
             ui.pendingPermission?.let { p ->

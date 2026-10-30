@@ -45,7 +45,7 @@ class ClaudeTileService : Material3TileService() {
         )
         return TileBuilders.Tile.Builder()
             .setResourcesVersion(RESOURCES_VERSION)
-            .setFreshnessIntervalMillis(30 * 60 * 1000L)
+            .setFreshnessIntervalMillis(2 * 60 * 60 * 1000L) // app pushes updates on change; this is a fallback
             .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout))
             .build()
     }
