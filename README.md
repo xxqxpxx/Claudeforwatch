@@ -24,8 +24,9 @@ may stop working at any time, and Anthropic may act against accounts that use
 it. It exists for a personal build of your own account only. Details and
 sources: `docs/research/anthropic-auth-and-sessions.md`.
 
-Your claude.ai web chats are not reachable from any API, so they are not in
-the app.
+Anthropic documents no API for claude.ai web chats. Personal Wear OS builds try
+an experimental, read-only fetch of them (`docs/PROTOCOL.md` §7); it may simply
+be refused, and the app then shows only its own quick-chat threads.
 
 ## Repository
 
@@ -39,5 +40,33 @@ the app.
 | `apple/ClaudeForWatch` | watchOS app + widget extension (XcodeGen project) |
 | `android/core` | Kotlin/JVM library with the same logic (tests run on the JVM) |
 | `android/wear` | Wear OS app, tile and complication |
+| `android/phone` | Android phone companion: signs in on the phone and sends the result to the watch |
+| `scripts/watch-login.py` | Computer-side sign-in that pushes credentials to a watch over ADB |
+| `docs/RELEASING.md` | Versioning and release signing for the Android apps |
+| `CHANGELOG.md` | Release notes |
 
 See `apple/README.md` and `android/README.md` for build and sign-in steps.
+
+## Status
+
+Wear OS and the phone companion are at **1.0.1** (`CHANGELOG.md`). The watchOS
+app builds from the same protocol and fixtures but has had no tagged release.
+
+## Secrets
+
+This repository contains no API keys, tokens, passwords or signing keys, and
+none are needed to build debug APKs.
+
+* Every `sk-ant-…` string in `spec/fixtures/` and the tests is a made-up
+  fixture, not a credential.
+* The OAuth `client_id` in the sources is Claude Code's public client
+  identifier (a public client has no secret). It is not tied to any account.
+* Your own API key or Claude sign-in is entered at runtime and stored only on
+  the device (Keychain on watchOS, Android Keystore-encrypted DataStore on
+  Wear OS). It is never written to this repository.
+* Release signing reads a keystore from environment variables or a gitignored
+  `android/keystore.properties`; see `docs/RELEASING.md`. The keystore is not in
+  the repository, so keep your own copy of it.
+
+After a fresh clone the only local file to create is `android/local.properties`
+(`sdk.dir=…`), which is gitignored.

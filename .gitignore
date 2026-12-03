@@ -8,3 +8,18 @@ local.properties
 *.iml
 .idea/
 .kotlin/
+
+# Python
+__pycache__/
+*.pyc
+
+# Secrets and signing material: never commit (docs/RELEASING.md)
+.env
+.env.*
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+*.mobileprovision

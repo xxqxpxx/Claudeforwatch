@@ -71,6 +71,9 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties   # gitignored
 
 APKs land in `wear/build/outputs/apk/<flavor>/<buildType>/` and `phone/build/outputs/apk/<flavor>/<buildType>/`.
 
+Release builds, versioning and signing: `../docs/RELEASING.md`. No keys or keystores are in the
+repository.
+
 ### Flavors and `PERSONAL_MODE`
 
 | Flavor | applicationId | `BuildConfig.PERSONAL_MODE` | Sign-in options |
@@ -180,9 +183,9 @@ Gboard. With ADB (USB on an emulator, Wireless debugging on a watch, see *Instal
 credentials from the computer instead. No server and no phone app are involved.
 
 The app has a `ProvisionReceiver` for this (action `com.claudeforwatch.PROVISION`). It is
-declared **only in the `personal` flavor and in debug builds**: it is exported without a
-permission, so any app on the watch could send it and overwrite the stored credentials (it can't
-read them). The distributable `store` release APK doesn't contain it. The broadcast prints
+declared **only in the `personal` flavor and in debug builds**, and it requires
+`android.permission.DUMP`, which the adb shell holds and ordinary apps cannot, so other apps on
+the watch cannot send it. The distributable `store` release APK doesn't contain it. The broadcast prints
 `Broadcast completed: result=0, data="ok: signed in as …"` on success,
 `result=1, data="error: …"` on failure, and `result=0` with no `data` if the receiver isn't in
 the installed build or the package name is wrong. The watch also shows a toast and buzzes, and an
@@ -259,7 +262,13 @@ sheet, which accepts a paste from the iPhone clipboard.
   *New cloud task* dictates the task and fires it.
 * Secrets (credentials, routine token) are stored as AES-256-GCM blobs (Keystore key alias
   `cfw_auth`) in DataStore files `auth.pb` / `routine.pb`; an undecryptable blob is wiped.
-  Backups are disabled. Nothing logs headers or bodies.
+  Chat threads are encrypted at rest with a separate Keystore key (`cfw_data`). New keys prefer
+  StrongBox hardware where the watch has it. Backups are disabled. Nothing logs headers or
+  bodies, and release builds strip verbose, debug and info logging.
+* Network: HTTPS only on both apps; release builds trust only system certificates.
+* **claude.ai chats** (personal + Claude account, experimental, PROTOCOL §7): *Chats* tries a
+  read-only fetch of your claude.ai conversations. Anthropic documents no API for this, so it may
+  be refused; the list then shows only the watch's own threads.
 
 ## Not verified on hardware yet
 
